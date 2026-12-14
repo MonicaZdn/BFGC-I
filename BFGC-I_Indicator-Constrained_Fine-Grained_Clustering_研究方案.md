@@ -57,8 +57,14 @@ $$\underbrace{\text{惩罚式约束}}_{S\text{ 自由，用 }\beta\|S-P_F\|^2\te
 
 $$\boxed{\ \min_{F\in Ind}\ \underbrace{\|\bar{X}^\top - \bar{X}^\top P_F\|_F^2}_{\text{① 自重构（指标结构化）}} \;+\; \alpha\underbrace{\|P_F - f(A)\|_F^2}_{\text{② 结构正则（指标结构化）}} \;+\; \lambda\underbrace{\mathrm{Tr}(F^\top\mathbf{1}\mathbf{1}^\top F)}_{\text{③ 平衡项}}\ }$$
 
-- 记号：$P_F=F(F^\top F)^{-1}F^\top$；$\bar{X}=(I-\tfrac12L)^kX$；$f(A)=\sum_{p=1}^P A^p$；$F\in\{0,1\}^{n\times c}$，$F\mathbf{1}_c=\mathbf{1}_n$（指标矩阵，每行一个 1）。
+- 记号：$P_F=F(F^\top F)^{-1}F^\top$；$\bar{X}=X$（最终实现不做低通滤波，见下方框注）；$f(A)=\sum_{p=1}^P A^p$；$F\in\{0,1\}^{n\times c}$，$F\mathbf{1}_c=\mathbf{1}_n$（指标矩阵，每行一个 1）。
 - **仅有一个离散变量 $F$**：$S$ 被 $P_F$ 完全替代，$\beta$ 消失。
+
+> **【原低通滤波部分：保留作对照，已不采用】**
+>
+> 原设定为 $\bar{X}=(I-\tfrac12L)^kX$，其中 $L$ 为图拉普拉斯、$k$ 为滤波阶数。
+>
+> **实验结果表明，不做低通滤波的效果更好。最终模型取 $\bar{X}:=X$（等价于 $k=0$），即直接使用原始特征；下文继续保留 $\bar{X}$ 记号仅用于与 FGC 公式逐项对照。**
 
 ### 确认：这是三项目标函数（非四项）
 
@@ -171,20 +177,19 @@ $$\phi(p)=\frac{s_p^\top W s_p}{n_p}-\frac{s_p^\top W s_p-2s_p^\top w_i+w_{ii}}{
 
 ```
 算法 BFGC-I
-输入: 邻接矩阵 A, 特征矩阵 X, 簇数 c, 滤波阶 k, 邻近阶 P,
+输入: 邻接矩阵 A, 特征矩阵 X, 簇数 c, 邻近阶 P,
       超参 α, λ, 收敛阈值 ε
-1  L = I - A
-2  X̄ = (I - ½L)^k X                    # 低通滤波（平滑特征）
-3  f(A) = Σ_{p=1}^{P} A^p               # 高阶邻近先验
-4  W = X̄X̄ᵀ + 2α f(A)                   # 学习到的亲和矩阵
-5  初始化 F（谱聚类于 f(A)，或 k-means 于 X̄，或 W 前 c 个特征向量）
-6  repeat   # 加速坐标下降（TBAWEC Algorithm 1, H=W, λ_eff=2λ）
-7      for i = 1 to n do
-8          按 φ(k) 公式计算各候选簇得分
-9          f_{ij} = 1 ⟺ j = argmax_k φ(k)      # 逐行贪心
-10         增量更新 s_kᵀWs_k 与 n_k
-11  until 目标变化 < ε
-12 返回 F（簇标签 = 每行 argmax）
+1  X̄ = X                                 # 不做低通滤波（原滤波设定见§2框注）
+2  f(A) = Σ_{p=1}^{P} A^p                # 高阶邻近先验
+3  W = X̄X̄ᵀ + 2α f(A)                    # 学习到的亲和矩阵
+4  初始化 F（谱聚类于 f(A)，或 k-means 于 X̄，或 W 前 c 个特征向量）
+5  repeat   # 加速坐标下降（TBAWEC Algorithm 1, H=W, λ_eff=2λ）
+6      for i = 1 to n do
+7          按 φ(k) 公式计算各候选簇得分
+8          f_{ij} = 1 ⟺ j = argmax_k φ(k)      # 逐行贪心
+9          增量更新 s_kᵀWs_k 与 n_k
+10  until 目标变化 < ε
+11 返回 F（簇标签 = 每行 argmax）
 ```
 
 ### 5.3 复杂度
@@ -277,7 +282,7 @@ $$\min_{F,\omega}\ \sum_{v=1}^{V}\Big[W \text{ 的各视图版本}\Big]+\lambda\
 |---|---|---|---|
 | $\lambda=0$ | 平衡项 ③ | 无平衡 ratio-association | 平衡项价值（对照 NE/精度） |
 | $\alpha=0$（或 $f(A)=0$） | 结构先验 ②内 | 纯特征（k-means 型） | 结构项价值 |
-| 未滤波 $X$（代 $\bar{X}$） | 卷积/滤波 | 原始特征 | 滤波价值（FGC 消融同款） |
+| 加入低通滤波（代 $X$） | 原始特征 | 滤波特征 | 验证滤波是否增益（当前实验：不滤波更优） |
 | 变 $P$ | 邻近阶数 | 一/二/三阶邻近 | 高阶结构作用（FGC Table 4 同款） |
 
 ### 8.3 关键对比实验
