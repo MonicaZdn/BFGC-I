@@ -1,0 +1,230 @@
+%% BioMed_Central_Bib_Style_v1.01
+
+\begin{thebibliography}{12}
+% BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
+\ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
+\ifx \binits  \undefined \def \binits#1{#1}\fi
+\ifx \bauthor  \undefined \def \bauthor#1{#1}\fi
+\ifx \batitle  \undefined \def \batitle#1{#1}\fi
+\ifx \bjtitle  \undefined \def \bjtitle#1{#1}\fi
+\ifx \bvolume  \undefined \def \bvolume#1{\textbf{#1}}\fi
+\ifx \byear  \undefined \def \byear#1{#1}\fi
+\ifx \bissue  \undefined \def \bissue#1{#1}\fi
+\ifx \bfpage  \undefined \def \bfpage#1{#1}\fi
+\ifx \blpage  \undefined \def \blpage #1{#1}\fi
+\ifx \burl  \undefined \def \burl#1{\textsf{#1}}\fi
+\ifx \doiurl  \undefined \def \doiurl#1{\url{https://doi.org/#1}}\fi
+\ifx \betal  \undefined \def \betal{\textit{et al.}}\fi
+\ifx \binstitute  \undefined \def \binstitute#1{#1}\fi
+\ifx \binstitutionaled  \undefined \def \binstitutionaled#1{#1}\fi
+\ifx \bctitle  \undefined \def \bctitle#1{#1}\fi
+\ifx \beditor  \undefined \def \beditor#1{#1}\fi
+\ifx \bpublisher  \undefined \def \bpublisher#1{#1}\fi
+\ifx \bbtitle  \undefined \def \bbtitle#1{#1}\fi
+\ifx \bedition  \undefined \def \bedition#1{#1}\fi
+\ifx \bseriesno  \undefined \def \bseriesno#1{#1}\fi
+\ifx \blocation  \undefined \def \blocation#1{#1}\fi
+\ifx \bsertitle  \undefined \def \bsertitle#1{#1}\fi
+\ifx \bsnm \undefined \def \bsnm#1{#1}\fi
+\ifx \bsuffix \undefined \def \bsuffix#1{#1}\fi
+\ifx \bparticle \undefined \def \bparticle#1{#1}\fi
+\ifx \barticle \undefined \def \barticle#1{#1}\fi
+\bibcommenthead
+\ifx \bconfdate \undefined \def \bconfdate #1{#1}\fi
+\ifx \botherref \undefined \def \botherref #1{#1}\fi
+\ifx \url \undefined \def \url#1{\textsf{#1}}\fi
+\ifx \bchapter \undefined \def \bchapter#1{#1}\fi
+\ifx \bbook \undefined \def \bbook#1{#1}\fi
+\ifx \bcomment \undefined \def \bcomment#1{#1}\fi
+\ifx \oauthor \undefined \def \oauthor#1{#1}\fi
+\ifx \citeauthoryear \undefined \def \citeauthoryear#1{#1}\fi
+\ifx \endbibitem  \undefined \def \endbibitem {}\fi
+\ifx \bconflocation  \undefined \def \bconflocation#1{#1}\fi
+\ifx \arxivurl  \undefined \def \arxivurl#1{\textsf{#1}}\fi
+\csname PreBibitemsHook\endcsname
+
+%%% 1
+\bibitem[\protect\citeauthoryear{Kang et~al.}{2022}]{kang2022fgc}
+\begin{bchapter}
+\bauthor{\bsnm{Kang}, \binits{Z.}},
+\bauthor{\bsnm{Liu}, \binits{Z.}},
+\bauthor{\bsnm{Pan}, \binits{S.}},
+\bauthor{\bsnm{Tian}, \binits{L.}}:
+\bctitle{Fine-grained attributed graph clustering}.
+In: \bbtitle{Proceedings of the 2022 SIAM International Conference on Data
+  Mining (SDM)},
+pp. \bfpage{370}--\blpage{378}
+(\byear{2022})
+\end{bchapter}
+\endbibitem
+
+%%% 2
+\bibitem[\protect\citeauthoryear{Zhang et~al.}{2019}]{zhang2019agc}
+\begin{bchapter}
+\bauthor{\bsnm{Zhang}, \binits{X.}},
+\bauthor{\bsnm{Liu}, \binits{H.}},
+\bauthor{\bsnm{Li}, \binits{Q.}},
+\bauthor{\bsnm{Wu}, \binits{X.-M.}}:
+\bctitle{Attributed graph clustering via adaptive graph convolution}.
+In: \bbtitle{Proceedings of the 28th International Joint Conference on
+  Artificial Intelligence (IJCAI)},
+pp. \bfpage{4327}--\blpage{4333}
+(\byear{2019})
+\end{bchapter}
+\endbibitem
+
+%%% 3
+\bibitem[\protect\citeauthoryear{Chen et~al.}{2017}]{chen2017sbmc}
+\begin{bchapter}
+\bauthor{\bsnm{Chen}, \binits{X.}},
+\bauthor{\bsnm{Huang}, \binits{J.Z.}},
+\bauthor{\bsnm{Nie}, \binits{F.}},
+\bauthor{\bsnm{Chen}, \binits{R.}},
+\bauthor{\bsnm{Wu}, \binits{Q.}}:
+\bctitle{A self-balanced min-cut algorithm for image clustering}.
+In: \bbtitle{Proceedings of the IEEE International Conference on Computer
+  Vision (ICCV)},
+pp. \bfpage{2080}--\blpage{2088}
+(\byear{2017})
+\end{bchapter}
+\endbibitem
+
+%%% 4
+\bibitem[\protect\citeauthoryear{Chen et~al.}{2020a}]{chen2020ebmc}
+\begin{barticle}
+\bauthor{\bsnm{Chen}, \binits{X.}},
+\bauthor{\bsnm{Hong}, \binits{W.}},
+\bauthor{\bsnm{Nie}, \binits{F.}},
+\bauthor{\bsnm{Huang}, \binits{J.Z.}},
+\bauthor{\bsnm{Shen}, \binits{L.}}:
+\batitle{Enhanced balanced min cut}.
+\bjtitle{International Journal of Computer Vision}
+\bvolume{128}(\bissue{7}),
+\bfpage{1982}--\blpage{1995}
+(\byear{2020})
+\end{barticle}
+\endbibitem
+
+%%% 5
+\bibitem[\protect\citeauthoryear{Chen et~al.}{2020b}]{chen2020labin}
+\begin{barticle}
+\bauthor{\bsnm{Chen}, \binits{X.}},
+\bauthor{\bsnm{Chen}, \binits{R.}},
+\bauthor{\bsnm{Wu}, \binits{Q.}},
+\bauthor{\bsnm{Fang}, \binits{Y.}},
+\bauthor{\bsnm{Nie}, \binits{F.}},
+\bauthor{\bsnm{Huang}, \binits{J.Z.}}:
+\batitle{{LABIN}: Balanced min cut for large-scale data}.
+\bjtitle{IEEE Transactions on Neural Networks and Learning Systems}
+\bvolume{31}(\bissue{3}),
+\bfpage{725}--\blpage{736}
+(\byear{2020})
+\end{barticle}
+\endbibitem
+
+%%% 6
+\bibitem[\protect\citeauthoryear{Zhang et~al.}{2025}]{zhang2025tbawec}
+\begin{barticle}
+\bauthor{\bsnm{Zhang}, \binits{R.}},
+\bauthor{\bsnm{Wu}, \binits{X.}},
+\bauthor{\bsnm{Chen}, \binits{H.}},
+\bauthor{\bsnm{He}, \binits{G.}},
+\bauthor{\bsnm{Wang}, \binits{Z.}},
+\bauthor{\bsnm{Wang}, \binits{R.}},
+\bauthor{\bsnm{Nie}, \binits{F.}}:
+\batitle{Toward balance adaptive weighted ensemble clustering}.
+\bjtitle{IEEE Transactions on Circuits and Systems for Video Technology}
+\bvolume{35}(\bissue{6}),
+\bfpage{5279}--\blpage{5292}
+(\byear{2025})
+\end{barticle}
+\endbibitem
+
+%%% 7
+\bibitem[\protect\citeauthoryear{Wang et~al.}{2017}]{wang2017mgae}
+\begin{bchapter}
+\bauthor{\bsnm{Wang}, \binits{C.}},
+\bauthor{\bsnm{Pan}, \binits{S.}},
+\bauthor{\bsnm{Long}, \binits{G.}},
+\bauthor{\bsnm{Zhu}, \binits{X.}},
+\bauthor{\bsnm{Jiang}, \binits{J.}}:
+\bctitle{{MGAE}: Marginalized graph autoencoder for graph clustering}.
+In: \bbtitle{Proceedings of the 2017 ACM Conference on Information and
+  Knowledge Management (CIKM)},
+pp. \bfpage{889}--\blpage{898}
+(\byear{2017})
+\end{bchapter}
+\endbibitem
+
+%%% 8
+\bibitem[\protect\citeauthoryear{Wang et~al.}{2019}]{wang2019daegc}
+\begin{bchapter}
+\bauthor{\bsnm{Wang}, \binits{C.}},
+\bauthor{\bsnm{Pan}, \binits{S.}},
+\bauthor{\bsnm{Hu}, \binits{R.}},
+\bauthor{\bsnm{Long}, \binits{G.}},
+\bauthor{\bsnm{Jiang}, \binits{J.}},
+\bauthor{\bsnm{Zhang}, \binits{C.}}:
+\bctitle{Attributed graph clustering: A deep attentional embedding approach}.
+In: \bbtitle{Proceedings of the 28th International Joint Conference on
+  Artificial Intelligence (IJCAI)},
+pp. \bfpage{3670}--\blpage{3676}
+(\byear{2019})
+\end{bchapter}
+\endbibitem
+
+%%% 9
+\bibitem[\protect\citeauthoryear{Ng et~al.}{2002}]{ng2002spectral}
+\begin{bchapter}
+\bauthor{\bsnm{Ng}, \binits{A.Y.}},
+\bauthor{\bsnm{Jordan}, \binits{M.I.}},
+\bauthor{\bsnm{Weiss}, \binits{Y.}}:
+\bctitle{On spectral clustering: Analysis and an algorithm}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{14},
+pp. \bfpage{849}--\blpage{856}
+(\byear{2002})
+\end{bchapter}
+\endbibitem
+
+%%% 10
+\bibitem[\protect\citeauthoryear{von Luxburg}{2007}]{vonluxburg2007tutorial}
+\begin{barticle}
+\bauthor{\bsnm{Luxburg}, \binits{U.}}:
+\batitle{A tutorial on spectral clustering}.
+\bjtitle{Statistics and Computing}
+\bvolume{17}(\bissue{4}),
+\bfpage{395}--\blpage{416}
+(\byear{2007})
+\doiurl{10.1007/s11222-007-9033-z}
+\end{barticle}
+\endbibitem
+
+%%% 11
+\bibitem[\protect\citeauthoryear{Fred and Jain}{2005}]{fred2005evidence}
+\begin{barticle}
+\bauthor{\bsnm{Fred}, \binits{A.L.N.}},
+\bauthor{\bsnm{Jain}, \binits{A.K.}}:
+\batitle{Combining multiple clusterings using evidence accumulation}.
+\bjtitle{IEEE Transactions on Pattern Analysis and Machine Intelligence}
+\bvolume{27}(\bissue{6}),
+\bfpage{835}--\blpage{850}
+(\byear{2005})
+\end{barticle}
+\endbibitem
+
+%%% 12
+\bibitem[\protect\citeauthoryear{Strehl and Ghosh}{2002}]{strehl2002cluster}
+\begin{barticle}
+\bauthor{\bsnm{Strehl}, \binits{A.}},
+\bauthor{\bsnm{Ghosh}, \binits{J.}}:
+\batitle{Cluster ensembles---a knowledge reuse framework for combining multiple
+  partitions}.
+\bjtitle{Journal of Machine Learning Research}
+\bvolume{3},
+\bfpage{583}--\blpage{617}
+(\byear{2002})
+\end{barticle}
+\endbibitem
+
+\end{thebibliography}

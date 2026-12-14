@@ -1,0 +1,798 @@
+% =============================================================================
+% BFGC-I manuscript framework
+% Springer Nature article template, numbered mathematics/physics reference style
+% =============================================================================
+%
+% NARRATIVE THESIS
+% A partition should enter the clustering model as a partition, not as a
+% post-processing output. The indicator matrix F and its block-normalized
+% projection P_F provide the bridge that turns fine-grained graph learning into
+% a single-stage, balanced, discrete partition learner.
+%
+% SECTION LOGIC
+% 1. Establish the graph-learning/partition gap and the balance requirement.
+% 2. Locate the three literature lines that meet at P_F.
+% 3. Define the attributed graph, indicator matrix, and modeling requirements.
+% 4. Construct the indicator-constrained objective and reduce it to a balanced
+%    association problem on a learned affinity.
+% 5. State the algebraic and optimization guarantees.
+% 6. Test accuracy, balance, components, convergence, sensitivity, and scale.
+% 7. Interpret the model and state its extensions.
+%
+% STYLE RULE
+% Every claim is stated affirmatively. Introduce each section with the problem
+% it closes, the object it introduces, and the result it prepares for the next
+% section. Do not write reviewer-response or defensive passages.
+% =============================================================================
+
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{mathrsfs}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{manyfoot}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{listings}
+
+\theoremstyle{thmstyleone}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{thmstyletwo}
+\newtheorem{remark}{Remark}
+
+\theoremstyle{thmstylethree}
+\newtheorem{definition}{Definition}
+
+\newcommand{\Ind}{\mathcal{I}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Xbar}{\bar{X}}
+\newcommand{\fA}{f(A)}
+\newcommand{\PF}{P_F}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+
+\raggedbottom
+
+\begin{document}
+
+\title[BFGC-I]{Indicator-Constrained Fine-Grained Attributed Graph Clustering}
+
+\author*[1]{\fnm{First} \sur{Author}}\email{corresponding@example.com}
+
+\affil*[1]{\orgdiv{Department}, \orgname{Institution}, \orgaddress{\street{Street}, \city{City}, \postcode{000000}, \state{State}, \country{Country}}}
+
+\abstract{Attributed graph clustering recovers node groups by combining relational structure with node attributes. Fine-grained graph learning builds an informative affinity graph from both sources, yet the learned graph remains an intermediate object: the final partition is produced by spectral relaxation followed by $k$-means. This paper closes the gap between affinity learning and partition generation through an indicator-constrained formulation. The central observation is that every hard partition is represented by an indicator matrix whose block-normalized projection is an orthogonal projector and the co-association operator of that partition. Replacing the free affinity matrix in fine-grained graph learning by this projection embeds partition realizability directly into the objective and yields a single-stage model. The objective admits an exact balanced ratio-association form on a data-driven affinity that combines filtered feature reconstruction with high-order graph proximity. A row-wise accelerated coordinate-descent algorithm updates the discrete indicator matrix directly, using closed-form objective gains and linear-in-the-number-of-clusters candidate scoring. Experiments on attributed graph benchmarks and balanced or unbalanced image graphs evaluate clustering accuracy, cluster balance, component contributions, convergence, parameter sensitivity, and computational cost. \emph{[Insert the final quantitative summary after the experiment section is completed.]}}
+
+\keywords{attributed graph clustering, fine-grained graph learning, balanced clustering, discrete optimization, co-association, indicator matrix}
+
+\maketitle
+
+% =============================================================================
+\section{Introduction}\label{sec:introduction}
+% =============================================================================
+% WRITING ROLE
+% Paragraph 1: task and dual-source premise.
+% Paragraph 2: fine-grained graph learning and the two-stage gap.
+% Paragraph 3: balanced discrete clustering and the projection observation.
+% Paragraph 4: the proposed construction and its exact algebraic form.
+% Paragraph 5: solver, analysis, and empirical preview.
+% Final block: four contributions.
+% =============================================================================
+
+Attributed graphs describe entities through two complementary channels: node attributes specify local semantics, while edges encode relational proximity. Clustering such graphs requires a partition that respects both channels simultaneously. The task appears in citation-network analysis, social-community discovery, image and document grouping, and other settings where labels are unavailable but structure and features are abundant \cite{kang2022fgc,zhang2019agc}. A useful attributed graph clustering method therefore has to answer two questions at once: which affinity captures the relevant similarity, and how the final discrete partition is obtained from that affinity.
+
+Fine-grained graph learning addresses the first question by constructing an affinity matrix from data rather than fixing a $k$-nearest-neighbor or Gaussian kernel in advance. FGC \cite{kang2022fgc} smooths node attributes with a low-pass graph filter and solves
+\begin{equation}
+\min_{S}\ \|\Xbar^\top-\Xbar^\top S\|_F^2+\alpha\|S-\fA\|_F^2,
+\label{eq:fgc}
+\end{equation}
+where $\Xbar$ denotes filtered features and $\fA=\sum_{p=1}^{P}A^p$ encodes high-order proximity. The learned $S$ carries both feature reconstruction and structural regularization. FGC then applies spectral clustering to $S$ and discretizes the resulting eigenvectors with $k$-means. The affinity and the partition are optimized in separate stages, so the partition objective does not determine the graph and the graph does not directly determine the partition.
+
+Balanced clustering addresses the second question by optimizing a discrete partition under an explicit cluster-size regularizer. SBMC \cite{chen2017sbmc}, EBMC \cite{chen2020ebmc}, and LABIN \cite{chen2020labin} replace spectral relaxation with direct discrete updates and introduce balance control into the objective. TBAWEC \cite{zhang2025tbawec} brings this idea to ensemble clustering and exposes a matrix identity that is central to the present work:
+\begin{equation}
+\PF=F(F^\top F)^{-1}F^\top,
+\label{eq:projection}
+\end{equation}
+where $F$ is a hard indicator matrix. The matrix $\PF$ is symmetric, idempotent, rank-$c$, and block-normalized by cluster size. It is simultaneously the orthogonal projection onto the indicator column space and the co-association operator of the partition. A partition can therefore be represented as an affinity matrix without any spectral post-processing.
+
+The present paper joins the two lines at $\PF$. Starting from \eqref{eq:fgc}, we replace the free affinity $S$ by the partition projection $\PF$:
+\begin{equation}
+\min_{F\in\Ind}\ \|\Xbar^\top-\Xbar^\top\PF\|_F^2
++\alpha\|\PF-\fA\|_F^2
++\lambda\tr(F^\top\one\one^\top F).
+\label{eq:bfgc-objective}
+\end{equation}
+This substitution is a modeling step: partition realizability enters both data terms, the auxiliary graph variable disappears, and the only optimization variable is the indicator matrix $F$. Expanding the projection identities yields an equivalent maximization problem,
+\begin{equation}
+\max_{F\in\Ind}\ \tr(\PF W)-\lambda\sum_{j=1}^{c}n_j^2,
+\qquad
+W=\Xbar\Xbar^\top+2\alpha\fA,
+\label{eq:association}
+\end{equation}
+where $n_j$ is the size of cluster $j$. Equation \eqref{eq:association} is a balanced ratio-association objective on a learned affinity $W$: its two components carry filtered feature similarity and high-order structural proximity, and its regularizer controls cluster size. The feature term reduces to a $k$-means factorization in the indicator space, while the structural term reduces to within-cluster high-order proximity. The two familiar clustering views therefore meet in one discrete objective.
+
+The resulting optimization problem is solved by an accelerated row-wise coordinate-descent procedure. Each candidate reassignment is scored by its exact change in \eqref{eq:association}, and a row update only changes the source and destination cluster statistics. The objective is monotone and bounded over a finite partition space, which gives a clean convergence argument. The full method is referred to as BFGC-I: Balanced Fine-Grained Clustering with an Indicator-constrained construction.
+
+The contributions are organized as follows.
+\begin{itemize}
+\item \textbf{Partition-realizable affinity learning.} The indicator projection $\PF$ replaces the free affinity $S$ in fine-grained graph learning. The construction removes the auxiliary graph variable and the consistency hyperparameter while preserving the feature and structure terms in their partition-level forms.
+\item \textbf{Exact balanced association reduction.} The three-term objective is reduced to a balanced ratio-association problem on $W=\Xbar\Xbar^\top+2\alpha\fA$. The reduction gives a feature view, a structure view, and a balance view of the same objective.
+\item \textbf{Single-stage discrete solver.} A row-wise accelerated coordinate-descent algorithm updates $F$ directly with exact objective gains. Candidate scoring is $O(c)$ per node after cluster-statistics caching; each move updates two cluster statistics.
+\item \textbf{Empirical protocol for accuracy and balance.} The experiments cover attributed graph benchmarks, balanced and unbalanced image graphs, component ablations, convergence, parameter sensitivity, initialization, and computational cost.
+\end{itemize}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:related} positions BFGC-I within attributed graph clustering, balanced clustering, and ensemble clustering. Section~\ref{sec:problem} defines the graph, partition, and design requirements. Section~\ref{sec:method} develops the indicator-constrained objective, its association form, and the solver. Section~\ref{sec:theory} states the projection, reduction, and convergence results. Section~\ref{sec:experiments} presents the experimental protocol and result structure. Section~\ref{sec:discussion} interprets the model and describes its extensions. Section~\ref{sec:conclusion} concludes the paper. Proofs and supplementary results are collected in the appendices.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox[c][3.4cm][c]{0.88\textwidth}{\centering
+\textbf{Figure 1 placeholder.} Free affinity $S$ in FGC; indicator $F$; partition projection $\PF$; and the shared co-association view.}}
+\caption{The partition-projection bridge. FGC learns a free affinity, while BFGC-I evaluates the partition directly through $\PF$. The same projection is the block-normalized co-association operator of the partition.}
+\label{fig:bridge}
+\end{figure}
+
+% =============================================================================
+\section{Related Work}\label{sec:related}
+% =============================================================================
+% WRITING ROLE
+% Each subsection ends with the capability that the next line supplies.
+% The final paragraph states the common object P_F and the position of BFGC-I.
+% =============================================================================
+
+\subsection{Attributed Graph Clustering}\label{subsec:agc}
+
+Attributed graph clustering methods differ in how they represent nodes and how they convert representations into groups. Deep approaches couple graph encoders with clustering objectives. MGAE \cite{wang2017mgae} learns marginalized graph representations and clusters the resulting embeddings; DAEGC \cite{wang2019daegc} combines a graph attentional autoencoder with a clustering-friendly embedding objective. These models provide expressive representations and remain the reference point for representation learning on attributed graphs.
+
+Shallow graph learning methods pursue compact models with explicit objectives. AGC \cite{zhang2019agc} adapts graph convolution to feature smoothing and partitions the learned graph spectrally \cite{ng2002spectral,vonluxburg2007tutorial}. FGC \cite{kang2022fgc} introduces a fine-grained affinity that is reconstructed from filtered features and regularized toward high-order proximity. The resulting $S$ is more informative than a fixed similarity graph, and its two terms have clear data semantics. The partition is subsequently obtained by spectral embedding and $k$-means, so the final discrete object is generated outside the affinity objective.
+
+This line supplies the data-driven affinity construction that BFGC-I adopts. Its feature reconstruction term and structural proximity term become the two components of $W$ once $S$ is replaced by $\PF$.
+
+\subsection{Balanced Clustering}\label{subsec:balanced}
+
+Graph-cut objectives favor compact, well-separated groups but can concentrate high-affinity nodes in small clusters. Balance regularization counters this tendency by penalizing uneven cluster sizes. SBMC \cite{chen2017sbmc} introduces an exclusive-lasso balance term and optimizes an indicator matrix in the discrete space. EBMC \cite{chen2020ebmc} assigns cluster-specific balance parameters to accommodate heterogeneous cluster scales. LABIN \cite{chen2020labin} extends the balanced min-cut framework to large-scale data through anchor-based approximation.
+
+The balance term used in this paper follows the same discrete principle:
+\begin{equation}
+\tr(F^\top\one\one^\top F)=\sum_{j=1}^{c}n_j^2.
+\label{eq:balance}
+\end{equation}
+This quantity reaches its minimum at equal cluster sizes and increases as the size distribution becomes uneven. Its coefficient $\lambda$ provides a direct accuracy-balance control. The affinity in these balanced methods is typically fixed or constructed independently of the partition; BFGC-I couples the affinity construction to the partition through $\PF$.
+
+\subsection{Partition Projection and Ensemble Clustering}\label{subsec:ensemble}
+
+Ensemble clustering combines multiple base partitions into a consensus partition. Evidence accumulation \cite{fred2005evidence} represents pair co-occurrence in a co-association matrix and clusters that matrix; CSPA \cite{strehl2002cluster} formulates consensus as a graph partition over the hypergraph induced by base clusters. These methods establish the co-association view of partitions and motivate matrix-level consensus objectives.
+
+TBAWEC \cite{zhang2025tbawec} converts consensus clustering into a single optimization problem over an indicator matrix and weighted co-association evidence. Its projection matrix $\PF$ is the block-normalized co-association operator of the target partition. The same matrix acts as an orthogonal projector, which allows the co-association representation to enter a least-squares objective directly.
+
+\subsection{Common Object and Positioning}\label{subsec:positioning}
+
+The three lines meet at one mathematical object. FGC supplies a data-driven affinity built from filtered features and high-order proximity. Balanced clustering supplies a discrete objective with explicit size control. Ensemble clustering supplies the projection identity that lets a partition act as its own co-association affinity. BFGC-I composes these elements around $\PF$: the affinity is partition-realizable, the objective is balanced, and the optimizer remains in the discrete indicator space.
+
+% =============================================================================
+\section{Problem Formulation}\label{sec:problem}
+% =============================================================================
+
+\subsection{Attributed Graph and Partition}\label{subsec:notation}
+
+Let $\mathcal{G}=(\mathcal{V},\mathcal{E},A,X)$ be an attributed graph with $n=|\mathcal{V}|$ nodes. The matrix $A\in\mathbb{R}_{\geq0}^{n\times n}$ is a symmetric adjacency matrix, and $X\in\mathbb{R}^{n\times d}$ stacks the $d$-dimensional attribute vector of each node. A graph Laplacian $L$ is constructed from $A$, and the low-pass operator is $H=I-\tfrac12L$. The filtered attribute matrix is
+\begin{equation}
+\Xbar=H^kX,
+\label{eq:filter}
+\end{equation}
+where $k$ controls the receptive range of feature smoothing. High-order graph proximity is
+\begin{equation}
+\fA=\sum_{p=1}^{P}A^p,
+\label{eq:highorder}
+\end{equation}
+with $P$ denoting the largest proximity order.
+
+A hard partition of the $n$ nodes into $c$ clusters is represented by an indicator matrix
+\begin{equation}
+F=[f_{ij}]\in\{0,1\}^{n\times c},
+\qquad
+F\one_c=\one_n,
+\qquad
+n_j=\sum_{i=1}^{n}f_{ij}.
+\label{eq:indicator}
+\end{equation}
+The feasible set is denoted by $\Ind$. For a nonempty partition, $F^\top F=\diag(n_1,\ldots,n_c)$ is invertible. The partition projection is
+\begin{equation}
+\PF=F(F^\top F)^{-1}F^\top.
+\label{eq:pf}
+\end{equation}
+
+\subsection{Design Requirements}\label{subsec:requirements}
+
+The formulation is organized around three requirements.
+
+\paragraph{Data-driven affinity.}
+The affinity has to combine filtered feature similarity with high-order structural proximity, so that both attribute and topology information enter the partition objective.
+
+\paragraph{Direct partition generation.}
+The discrete indicator matrix has to be the optimization variable, and the objective has to evaluate partitions directly. This keeps the optimized object and the reported object identical.
+
+\paragraph{Explicit balance control.}
+Cluster size has to enter the objective as a separate term with an interpretable coefficient. The model then exposes the accuracy-balance relationship as a modeling dimension rather than a post-hoc adjustment.
+
+These requirements lead to the indicator-constrained construction developed next.
+
+% =============================================================================
+\section{Method}\label{sec:method}
+% =============================================================================
+% WRITING ROLE
+% 4.1: replace S by P_F and state what the substitution changes.
+% 4.2: present the three-term objective.
+% 4.3: prove the exact association form (proof in appendix).
+% 4.4: interpret feature and structure terms.
+% 4.5: explain the two roles of balance.
+% 4.6: present the solver and the exact row-update gain.
+% 4.7: state complexity.
+% =============================================================================
+
+\subsection{Partition-Realizable Affinity}\label{subsec:construction}
+
+Equation \eqref{eq:fgc} treats $S$ as a free matrix. Every partition, however, already defines an affinity through its projection $\PF$. The indicator-constrained construction sets
+\begin{equation}
+S:=\PF.
+\label{eq:substitution}
+\end{equation}
+The first term then measures how well filtered features are reconstructed by the partition projection, and the second term measures how closely the partition affinity matches high-order graph proximity. Both terms now evaluate a hard partition directly.
+
+The projection has three properties that make the substitution exact. First, $\PF$ is symmetric and idempotent, so it acts as an orthogonal projector onto the span of the indicator columns. Second, its rank and trace equal $c$, so it preserves the partition's degrees of freedom. Third, its entries are
+\begin{equation}
+(\PF)_{ij}=
+\begin{cases}
+1/n_{c(i)}, & c(i)=c(j),\\
+0, & c(i)\neq c(j),
+\end{cases}
+\label{eq:pf-entry}
+\end{equation}
+where $c(i)$ is the cluster assigned to node $i$. The matrix is the block-normalized co-association operator of the partition. A partition and its projection therefore determine the same block structure up to cluster-label permutation. Figure~\ref{fig:bridge} summarizes this relation, and Figure~\ref{fig:pipeline} shows the complete pipeline.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox[c][4.0cm][c]{0.88\textwidth}{\centering
+\textbf{Figure 2 placeholder.} Graph and attributes $\rightarrow$ filtered features and high-order proximity $\rightarrow$ learned affinity $W$ $\rightarrow$ initialization $\rightarrow$ row-wise discrete updates $\rightarrow$ partition.}}
+\caption{The BFGC-I pipeline. The data terms form $W$, and the discrete solver updates $F$ directly on the partition projection.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Indicator-Constrained Objective}\label{subsec:objective}
+
+Substituting \eqref{eq:substitution} into \eqref{eq:fgc} and adding the balance regularizer gives the BFGC-I objective
+\begin{equation}
+\begin{aligned}
+\min_{F\in\Ind}\ \mathcal{J}(F)=&
+\underbrace{\|\Xbar^\top-\Xbar^\top\PF\|_F^2}_{\text{feature reconstruction}}\\
+&+\alpha\underbrace{\|\PF-\fA\|_F^2}_{\text{structure alignment}}
++\lambda\underbrace{\tr(F^\top\one\one^\top F)}_{\text{balance}}.
+\end{aligned}
+\label{eq:objective}
+\end{equation}
+The model contains one discrete variable $F$ and three interpretable terms. The affinity $S$ and its consistency coefficient are absorbed into the construction. The coefficient $\alpha$ balances feature and structure, the coefficient $\lambda$ controls cluster size, and $k$ and $P$ set the feature and structure receptive ranges.
+
+\subsection{Balanced Association Reduction}\label{subsec:reduction}
+
+The projection identities reduce \eqref{eq:objective} to an association objective. Because $\PF^2=\PF$ and $\tr(\PF)=c$,
+\begin{align}
+\|\Xbar^\top-\Xbar^\top\PF\|_F^2
+&=\|\Xbar\|_F^2-\tr(\PF\Xbar\Xbar^\top),
+\label{eq:feature-expand}\\
+\|\PF-\fA\|_F^2
+&=c-2\tr(\PF\fA)+\|\fA\|_F^2.
+\label{eq:structure-expand}
+\end{align}
+Substituting \eqref{eq:feature-expand} and \eqref{eq:structure-expand} into \eqref{eq:objective} gives
+\begin{equation}
+\mathcal{J}(F)=C_0-\tr(\PF W)+\lambda\sum_{j=1}^{c}n_j^2,
+\label{eq:reduced-j}
+\end{equation}
+with
+\begin{equation}
+W=\Xbar\Xbar^\top+2\alpha\fA,
+\qquad
+C_0=\|\Xbar\|_F^2+\alpha\left(c+\|\fA\|_F^2\right).
+\label{eq:W}
+\end{equation}
+Minimizing \eqref{eq:reduced-j} is equivalent to solving
+\begin{equation}
+\max_{F\in\Ind}\ \mathcal{A}(F)=\tr(\PF W)-\lambda\sum_{j=1}^{c}n_j^2.
+\label{eq:max-objective}
+\end{equation}
+
+The trace term is the ratio association of the partition on $W$:
+\begin{equation}
+\tr(\PF W)=\sum_{j=1}^{c}\frac{1}{n_j}s_j^\top Ws_j,
+\label{eq:ratio-association}
+\end{equation}
+where $s_j$ is the $j$-th indicator column. Equation \eqref{eq:max-objective} is therefore a balanced ratio-association objective with an affinity constructed from filtered features and high-order structure.
+
+\subsection{Feature, Structure, and Partition Views}\label{subsec:views}
+
+\paragraph{Feature view.}
+The feature term can be written as a matrix factorization. Define the cluster centroid matrix
+\begin{equation}
+U=\Xbar^\top F(F^\top F)^{-1}.
+\label{eq:centroids}
+\end{equation}
+Using \eqref{eq:pf}, we obtain
+\begin{equation}
+\Xbar^\top\PF=\Xbar^\top F(F^\top F)^{-1}F^\top=UF^\top.
+\label{eq:factorization}
+\end{equation}
+The first term in \eqref{eq:objective} is thus
+\begin{equation}
+\|\Xbar^\top-UF^\top\|_F^2,
+\label{eq:kmeans-form}
+\end{equation}
+which is the matrix form of $k$-means on the filtered features. The feature view groups nodes with similar filtered attributes.
+
+\paragraph{Structure view.}
+The structure term expands as
+\begin{equation}
+\|\PF-\fA\|_F^2=c-2\sum_{j=1}^{c}\frac{1}{n_j}s_j^\top\fA s_j+\|\fA\|_F^2.
+\label{eq:structure-view}
+\end{equation}
+Minimizing this term is equivalent to maximizing within-cluster high-order proximity. The structure view groups nodes that are connected through multi-hop graph paths.
+
+\paragraph{Partition view.}
+The two views meet in \eqref{eq:max-objective}. The affinity $W$ combines the feature Gram matrix and high-order proximity, and $\PF$ evaluates the partition on that affinity. The feature and structure views are therefore two coordinate descriptions of one discrete partition objective.
+
+\subsection{Two Roles of the Balance Term}\label{subsec:balance}
+
+The balance term $\sum_j n_j^2$ has two roles. The first is size homogenization: for a fixed $n$ and $c$, the sum reaches its minimum when $n_j=n/c$ for every cluster. The second is counteracting the size preference of ratio association. The ratio term divides cluster association by $n_j$, so small clusters receive a larger per-node reward. The balance term penalizes both very small and very large clusters, and the two forces form a controllable tension.
+
+The coefficient $\lambda$ sets the operating point. At $\lambda=0$, \eqref{eq:max-objective} reduces to unregularized ratio association on $W$. As $\lambda$ increases, cluster sizes move toward the uniform allocation while the association term retains the feature and structure preferences. Section~\ref{subsec:balance-experiments} reports the associated accuracy-balance curves.
+
+\subsection{Accelerated Row-Wise Optimization}\label{subsec:optimization}
+
+Problem \eqref{eq:max-objective} is optimized directly over the indicator matrix. The solver scans nodes in an order that prioritizes large objective gains, and each row update is an exact maximization over the $c$ candidate clusters. Caching the cluster statistics makes candidate scoring independent of the full matrix size.
+
+For cluster $j$, define
+\begin{equation}
+A_j=s_j^\top Ws_j,
+\qquad
+n_j=s_j^\top s_j,
+\qquad
+b_{ij}=s_j^\top W e_i,
+\label{eq:cluster-stats}
+\end{equation}
+where $e_i$ is the $i$-th standard basis vector. Suppose node $i$ currently belongs to cluster $p$ and is considered for cluster $k\neq p$. The exact change in \eqref{eq:max-objective} is
+\begin{equation}
+\begin{aligned}
+\Delta_{p\to k}(i)=&
+\frac{A_p-2b_{ip}+w_{ii}}{n_p-1}
++\frac{A_k+2b_{ik}+w_{ii}}{n_k+1}\\
+&-\frac{A_p}{n_p}-\frac{A_k}{n_k}
+-2\lambda\left(n_k-n_p+1\right).
+\end{aligned}
+\label{eq:delta}
+\end{equation}
+The first four terms give the exact change in ratio association, and the last term gives the exact change in balance. The best reassignment is
+\begin{equation}
+k^\star=\argmax_{k\in\{1,\ldots,c\}}\Delta_{p\to k}(i),
+\label{eq:best-move}
+\end{equation}
+with $\Delta_{p\to p}(i)=0$ representing the option of keeping node $i$ in its current cluster. The feasible set contains partitions with $c$ nonempty clusters, so a move with $n_p=1$ is excluded. A move is applied when $\Delta_{p\to k^\star}(i)>0$.
+
+After a move from $p$ to $k^\star$, the cluster statistics are updated incrementally:
+\begin{align}
+A_p&\leftarrow A_p-2b_{ip}+w_{ii},
+&n_p&\leftarrow n_p-1,\label{eq:update-p}\\
+A_{k^\star}&\leftarrow A_{k^\star}+2b_{i k^\star}+w_{ii},
+&n_{k^\star}&\leftarrow n_{k^\star}+1.\label{eq:update-k}
+\end{align}
+The procedure preserves the indicator constraint after every row update, so every intermediate $F$ is a feasible hard partition. Algorithm~\ref{alg:bfgci} summarizes the complete pipeline.
+
+\begin{algorithm}
+\caption{BFGC-I: indicator-constrained balanced fine-grained clustering}\label{alg:bfgci}
+\begin{algorithmic}[1]
+\Require graph $A$, attributes $X$, clusters $c$, filter order $k$, proximity order $P$, coefficients $\alpha,\lambda$, tolerance $\varepsilon$
+\Ensure partition indicator $F$
+\State construct $L$ from $A$ and compute $\Xbar=H^kX$ \Comment{filtered features}
+\State compute $\fA=\sum_{p=1}^{P}A^p$ \Comment{high-order proximity}
+\State compute $W=\Xbar\Xbar^\top+2\alpha\fA$
+\State initialize $F$ by spectral clustering on $\fA$, $k$-means on $\Xbar$, or leading eigenvectors of $W$
+\State initialize $A_j$, $n_j$, and the cached vectors $Ws_j$ for all clusters
+\Repeat
+    \For{each node $i$ in an accelerated scan order}
+        \State compute $\Delta_{p\to k}(i)$ for all $k\neq p$ by \eqref{eq:delta}
+        \State set $k^\star=\argmax_k\Delta_{p\to k}(i)$ with $\Delta_{p\to p}(i)=0$
+        \If{$n_p>1$ and $\Delta_{p\to k^\star}(i)>0$}
+            \State move $i$ from $p$ to $k^\star$
+            \State update $A_p,n_p,A_{k^\star},n_{k^\star},Ws_p,Ws_{k^\star}$ incrementally
+        \EndIf
+    \EndFor
+\Until{objective change is below $\varepsilon$}
+\State \Return $F$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Complexity}\label{subsec:complexity}
+
+The affinity construction costs $O(n^2d)$ for the feature Gram matrix plus the sparse cost of forming $\fA$. With a dense $W$, the memory footprint is $O(n^2)$. The per-node candidate score is $O(c)$ because $A_j$, $n_j$, and $b_{ij}$ are available from cached statistics. A move updates two vectors $Ws_p$ and $Ws_k$ in $O(n)$. If a sweep changes $m$ nodes, its cost is $O(nc+mn)$. Over $T$ sweeps, the total cost is $O(n^2(d+cT))$ when $m$ is on the order of $n$, and the cost decreases when fewer rows change.
+
+\emph{[Implementation note: report actual runtime on each dataset and the number of sweeps to convergence in Table~\ref{tab:complexity}.]}
+
+% =============================================================================
+\section{Theoretical Analysis}\label{sec:theory}
+% =============================================================================
+% WRITING ROLE
+% The theory section proves three statements already used by the method:
+% partition geometry, exact objective reduction, and finite monotone descent.
+% Proofs are short in the main text and complete in Appendix A.
+% =============================================================================
+
+\subsection{Partition Geometry}\label{subsec:geometry}
+
+\begin{theorem}[Partition projection]\label{thm:projection}
+Let $F\in\{0,1\}^{n\times c}$ satisfy $F\one_c=\one_n$ and $n_j>0$ for all $j$. Then $\PF$ in \eqref{eq:pf} is symmetric, idempotent, has rank $c$, has trace $c$, and satisfies \eqref{eq:pf-entry}. Conversely, a matrix of the form \eqref{eq:pf-entry} determines the partition up to permutation of cluster labels.
+\end{theorem}
+
+The proof follows from $F^\top F=\diag(n_1,\ldots,n_c)$ and the orthogonality of the projection. A partition therefore has two equivalent matrix representations: the sparse indicator $F$ and the block-normalized projection $\PF$. The solver uses $F$ for discrete updates, and the objective uses $\PF$ for closed-form evaluation.
+
+\subsection{Exact Objective Reduction}\label{subsec:reduction-theory}
+
+\begin{theorem}[Balanced association form]\label{thm:reduction}
+For every $F\in\Ind$, the objective \eqref{eq:objective} satisfies
+\begin{equation}
+\mathcal{J}(F)=C_0-\tr(\PF W)+\lambda\sum_{j=1}^{c}n_j^2,
+\end{equation}
+where $W$ and $C_0$ are defined in \eqref{eq:W}. Consequently, minimizing $\mathcal{J}(F)$ is equivalent to maximizing \eqref{eq:max-objective}.
+\end{theorem}
+
+The proof uses $\PF^2=\PF$, $\tr(\PF)=c$, and the definitions of $W$ and $C_0$. Equation \eqref{eq:max-objective} is the optimization form used by the algorithm.
+
+\subsection{Monotone Discrete Descent}\label{subsec:convergence}
+
+\begin{proposition}[Exact row update]\label{prop:row-update}
+For a feasible $F$ and a candidate reassignment of node $i$ from cluster $p$ to cluster $k$, the change in $\mathcal{A}(F)$ is exactly $\Delta_{p\to k}(i)$ in \eqref{eq:delta}. The row update in \eqref{eq:best-move} therefore returns the best feasible assignment of node $i$ while holding all other rows fixed.
+\end{proposition}
+
+\begin{proposition}[Finite convergence]\label{prop:convergence}
+The sequence of objectives generated by Algorithm~\ref{alg:bfgci} is nondecreasing and bounded above. Because the feasible set $\Ind$ is finite, the sequence reaches a stable partition in a finite number of strict objective improvements.
+\end{proposition}
+
+The upper bound follows from $\tr(\PF W)\leq\|\PF\|_F\|W\|_F=\sqrt{c}\|W\|_F$ and $\sum_j n_j^2\geq0$. Proposition~\ref{prop:row-update} gives monotonicity, and finiteness gives termination. Appendix~\ref{app:proofs} contains the complete derivations.
+
+\begin{remark}
+The exact-gain evaluation makes every accepted move objective-improving. Ties are resolved by the current assignment, so the procedure preserves stability when no strict improvement exists.
+\end{remark}
+
+% =============================================================================
+\section{Experiments}\label{sec:experiments}
+% =============================================================================
+% WRITING ROLE
+% Use the experimental logic of the reference paper:
+% setup -> main comparisons on benchmark data -> scale/realistic setting ->
+% component analysis -> behavior analysis -> efficiency and visualization.
+% Each subsection opens with the question it answers and closes with the result.
+% =============================================================================
+
+\subsection{Experimental Setup}\label{subsec:setup}
+
+\paragraph{Datasets.}
+The evaluation uses attributed graph benchmarks and image-derived graphs that expose different balance regimes. The attributed graph set contains Cora, Citeseer, Pubmed, Wiki, and Large Cora. The balance set contains ORL32/64, Yale32/64, PIX, COIL20, MSRA25, and SPF. The first group tests citation and text-attributed graphs with sparse structure; the second group tests controlled balanced and unbalanced cluster-size distributions. Table~\ref{tab:datasets} fixes the dataset reporting format.
+
+\begin{table}[h]
+\caption{Datasets used in the experiments. Fill each entry from the preprocessing log before running the main comparison.}\label{tab:datasets}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccl}
+\toprule
+Dataset & Type & $n$ & $m$ & $d$ & $c$ & Role\\
+\midrule
+Cora & citation & TBD & TBD & TBD & TBD & benchmark\\
+Citeseer & citation & TBD & TBD & TBD & TBD & benchmark\\
+Pubmed & citation & TBD & TBD & TBD & TBD & benchmark\\
+Wiki & attributed graph & TBD & TBD & TBD & TBD & benchmark\\
+Large Cora & large attributed graph & TBD & TBD & TBD & TBD & scale\\
+ORL32/64 & image graph & TBD & TBD & TBD & TBD & balanced\\
+Yale32/64 & image graph & TBD & TBD & TBD & TBD & balanced\\
+PIX & image graph & TBD & TBD & TBD & TBD & balanced\\
+COIL20 & image graph & TBD & TBD & TBD & TBD & balanced\\
+MSRA25 & image graph & TBD & TBD & TBD & TBD & unbalanced\\
+SPF & image graph & TBD & TBD & TBD & TBD & unbalanced\\
+\botrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Metrics.}
+Clustering accuracy (ACC), normalized mutual information (NMI), adjusted Rand index (ARI), and F1 measure partition agreement. Normalized entropy (NE) measures cluster-size balance. ACC, NMI, ARI, and F1 reward agreement with reference labels; NE rewards size uniformity. Reporting all five metrics makes the accuracy-balance relationship explicit.
+
+\paragraph{Baselines.}
+The comparison covers four groups. Attributed graph methods: FGC, AGC, MGAE, DAEGC, and spectral clustering \cite{ng2002spectral}. Balanced clustering methods: SBMC, EBMC, and LABIN. Ensemble and consensus methods: TBAWEC and evidence-accumulation variants \cite{fred2005evidence,strehl2002cluster}. Overlapping community methods are used for the soft-membership extension. Every baseline is run with its reported public implementation and the same input graph or feature preprocessing protocol.
+
+\paragraph{Implementation.}
+All methods use ten independent runs with different initializations. BFGC-I initializes $F$ by spectral clustering on $\fA$, $k$-means on $\Xbar$, or the leading $c$ eigenvectors of $W$, and retains the run with the highest objective. The main grid is
+\begin{equation}
+\alpha,\lambda\in\{10^{-4},10^{-3},10^{-2},10^{-1},1\},
+\qquad
+k\in\{1,2,3\},
+\qquad
+P\in\{1,2,3\}.
+\label{eq:grid}
+\end{equation}
+The tolerance is $\varepsilon=10^{-6}$ unless a dataset-specific value is reported.
+
+\subsection{Main Comparison}\label{subsec:main-comparison}
+
+The first experiment asks whether direct indicator optimization on the learned affinity improves clustering agreement under the same graph and feature inputs. Table~\ref{tab:main} reports each method on every attributed graph, with the best and second-best entries marked. The discussion proceeds dataset by dataset and then summarizes the average behavior. The comparison isolates three effects: the data-driven affinity, the direct discrete solver, and the balance term.
+
+\begin{table}[h]
+\caption{Main clustering results on attributed graphs. Higher is better for ACC, NMI, ARI, and F1; lower is better for NE. Fill the table after the main experiment run.}\label{tab:main}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccc}
+\toprule
+Dataset & Method & ACC & NMI & ARI & F1 & NE\\
+\midrule
+Cora & FGC & TBD & TBD & TBD & TBD & --\\
+     & AGC & TBD & TBD & TBD & TBD & --\\
+     & SBMC & TBD & TBD & TBD & TBD & TBD\\
+     & TBAWEC & TBD & TBD & TBD & TBD & TBD\\
+     & BFGC-I & TBD & TBD & TBD & TBD & TBD\\
+\midrule
+Citeseer & FGC & TBD & TBD & TBD & TBD & --\\
+         & AGC & TBD & TBD & TBD & TBD & --\\
+         & SBMC & TBD & TBD & TBD & TBD & TBD\\
+         & TBAWEC & TBD & TBD & TBD & TBD & TBD\\
+         & BFGC-I & TBD & TBD & TBD & TBD & TBD\\
+\botrule
+\end{tabular*}
+\end{table}
+
+\emph{[Write one paragraph per dataset group: state the metric pattern, identify the strongest baseline, and explain the result through $W$'s feature and structure components or through the balance regime.]}
+
+\subsection{Balance Behavior}\label{subsec:balance-experiments}
+
+The second experiment asks how $\lambda$ moves the partition along the accuracy-balance curve. For each dataset, $\lambda$ is swept over \eqref{eq:grid}, and ACC, NMI, and NE are reported for every setting. Figure~\ref{fig:balance} reports the curve across three regions: small $\lambda$ emphasizes unregularized ratio association; intermediate $\lambda$ improves balance while preserving association; large $\lambda$ prioritizes uniform cluster sizes.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox[c][3.6cm][c]{0.88\textwidth}{\centering
+\textbf{Figure 3 placeholder.} Left: NE against ACC with $\lambda$ increasing along each curve. Right: cluster-size histograms at representative $\lambda$ values.}}
+\caption{The accuracy-balance curve. The coefficient $\lambda$ moves the partition from unregularized ratio association toward uniform cluster sizes.}
+\label{fig:balance}
+\end{figure}
+
+The expected pattern is dataset-dependent. On balanced image graphs, a moderate $\lambda$ can improve both agreement and balance. On strongly unbalanced graphs, the balance gain is the primary effect and accuracy may trade against it. The curve reports this relationship directly.
+
+\subsection{Component Analysis}\label{subsec:ablation}
+
+The ablation study isolates each modeling component. Table~\ref{tab:ablation} compares the full model with five variants: $\lambda=0$ removes balance; $\alpha=0$ removes structural proximity; $\Xbar$ replaced by $X$ removes feature filtering; $P=1$ retains only first-order proximity; and $W=\Xbar\Xbar^\top$ removes the graph component from the affinity entirely.
+
+\begin{table}[h]
+\caption{Component analysis. Each row removes or replaces one modeling component. Fill values from the same ten-run protocol as the full model.}\label{tab:ablation}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccc}
+\toprule
+Variant & ACC & NMI & ARI & NE\\
+\midrule
+BFGC-I (full) & TBD & TBD & TBD & TBD\\
+$\lambda=0$ & TBD & TBD & TBD & TBD\\
+$\alpha=0$ & TBD & TBD & TBD & TBD\\
+raw $X$ instead of $\Xbar$ & TBD & TBD & TBD & TBD\\
+$P=1$ & TBD & TBD & TBD & TBD\\
+$W=\Xbar\Xbar^\top$ & TBD & TBD & TBD & TBD\\
+\botrule
+\end{tabular*}
+\end{table}
+
+The $\lambda=0$ row measures the contribution of balance. The $\alpha=0$ and $W=\Xbar\Xbar^\top$ rows measure the contribution of high-order structure. The raw-$X$ row measures the contribution of low-pass feature filtering. The $P=1$ row locates the effect of multi-hop proximity.
+
+\subsection{Convergence, Initialization, and Sensitivity}\label{subsec:behavior}
+
+\paragraph{Convergence.}
+Figure~\ref{fig:convergence} reports the objective against the number of sweeps for each dataset. The curves are nondecreasing by Proposition~\ref{prop:convergence}. The number of sweeps to a relative change below $10^{-6}$ is reported alongside the runtime.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox[c][3.2cm][c]{0.88\textwidth}{\centering
+\textbf{Figure 4 placeholder.} Objective value against the number of sweeps for each dataset group.}}
+\caption{Convergence of the row-wise discrete solver. The reported curves follow Proposition~\ref{prop:convergence}.}
+\label{fig:convergence}
+\end{figure}
+
+\paragraph{Initialization.}
+The three initializations are compared under the same hyperparameters. The experiment reports the mean and standard deviation of the final objective and the three accuracy metrics. The retained initialization is the one with the highest final objective.
+
+\paragraph{Hyperparameter sensitivity.}
+The sensitivity study varies $\alpha$, $\lambda$, $k$, and $P$ one factor at a time. It reports the metric surface and identifies the stable interval for each parameter. The main text highlights the intervals; the complete grids are placed in Appendix~\ref{app:extra-experiments}.
+
+\subsection{Scalability and Visualization}\label{subsec:scalability}
+
+\paragraph{Scalability.}
+Table~\ref{tab:complexity} reports graph size, affinity construction time, solver time, peak memory, and the number of sweeps. The runtime decomposition separates the $O(n^2d)$ affinity construction from the row-wise discrete optimization. The anchor-based low-rank realization is evaluated as a separate scale-oriented variant.
+
+\begin{table}[h]
+\caption{Computational profile. Report wall-clock time and peak memory for each dataset and for the anchor-based large-scale variant.}\label{tab:complexity}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccc}
+\toprule
+Dataset & $n$ & $W$ build (s) & Solver (s) & Sweeps & Peak memory (MB) & ACC\\
+\midrule
+Cora & TBD & TBD & TBD & TBD & TBD & TBD\\
+Pubmed & TBD & TBD & TBD & TBD & TBD & TBD\\
+Large Cora & TBD & TBD & TBD & TBD & TBD & TBD\\
+\botrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Visualization.}
+Figure~\ref{fig:visualization} reports $t$-SNE embeddings of $\Xbar$ and of the partition-induced representation $UF^\top$, together with cluster-size histograms. The embeddings show how the learned affinity and the balance term reshape the feature space; the histograms show the size distribution at representative $\lambda$ values.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox[c][4.0cm][c]{0.88\textwidth}{\centering
+\textbf{Figure 5 placeholder.} Top row: $t$-SNE embeddings of $\Xbar$ and $UF^\top$. Bottom row: cluster-size histograms at representative $\lambda$ values.}}
+\caption{Representation and balance visualization. The panel connects the learned partition geometry to the cluster-size distribution.}
+\label{fig:visualization}
+\end{figure}
+
+% =============================================================================
+\section{Discussion}\label{sec:discussion}
+% =============================================================================
+% WRITING ROLE
+% Interpret rather than defend. Explain why the construction is economical,
+% what the balance term controls, and how the model extends.
+% =============================================================================
+
+\subsection{Why the Single-Stage Construction Is Economical}\label{subsec:why-single-stage}
+
+The model replaces two objects with one. In the original fine-grained graph formulation, a free affinity $S$ is learned first and a partition is extracted second. In BFGC-I, the partition projection is the affinity, so the objective evaluates the final discrete object at every step. This removes the auxiliary matrix, the consistency coefficient, and the spectral discretization stage. The remaining variable is the indicator matrix, and the remaining data terms retain the original feature and structure semantics.
+
+The reduction also clarifies the relationship between the two data terms. Feature reconstruction becomes a $k$-means factorization in the indicator space, and structure alignment becomes within-cluster high-order proximity. Both are familiar objectives, and their weighted sum is a ratio association on a data-driven affinity. The model's behavior can therefore be read through the two components of $W$.
+
+\subsection{Balance as a Modeling Dimension}\label{subsec:balance-dimension}
+
+The balance term is a component of the same objective that determines the partition. This placement gives $\lambda$ a direct interpretation: it sets the relative value of size uniformity against association. The accuracy-balance curve is the empirical expression of that setting. On balanced data, the curve identifies the region where both objectives improve; on unbalanced data, it identifies the accuracy cost of stronger balance and the balance gain at a chosen accuracy level.
+
+\subsection{Scope and Extensions}\label{subsec:extensions}
+
+The dense affinity construction targets medium-scale attributed graphs. Four extensions preserve the same partition-projection principle while changing the representation or the feasible set.
+
+\paragraph{Learnable cluster affinity.}
+The block-constant projection can be generalized to
+\begin{equation}
+S=FCF^\top,
+\label{eq:fcf}
+\end{equation}
+where $C\in\mathbb{R}^{c\times c}$ is a learnable cluster affinity. The case $C=(F^\top F)^{-1}$ returns $\PF$. A closed-form $C$ step and a row-wise $F$ step retain the single-stage structure while adding within-block expressiveness.
+
+\paragraph{Soft membership.}
+Relaxing $F$ to $F\geq0$ with $F\one=\one$ yields balanced overlapping communities. The projection remains the projector onto the column space, and the balance term becomes a soft cluster-size regularizer. Row updates then use a small quadratic program or projected gradient step.
+
+\paragraph{Multi-view graphs.}
+With $V$ views, the affinity becomes
+\begin{equation}
+W=\sum_{v=1}^{V}\omega_v W_v,
+\qquad
+W_v=\Xbar_v\Xbar_v^\top+2\alpha_v\fA_v,
+\label{eq:multiview}
+\end{equation}
+with $\omega\geq0$ and $\one^\top\omega=1$. The weight step is a convex quadratic program, and the indicator step retains the same row-wise form.
+
+\paragraph{Anchor-based scale extension.}
+An $m$-anchor factorization replaces the dense $W$ by a low-rank approximation. The coordinate-descent candidate score then depends on $m$ rather than $n$, which extends the model to graphs with tens of thousands of nodes.
+
+% =============================================================================
+\section{Conclusion}\label{sec:conclusion}
+% =============================================================================
+
+This paper formulates fine-grained attributed graph clustering as a direct partition-learning problem. The indicator matrix's block-normalized projection connects a partition to its co-association affinity, and this connection turns the free graph variable of fine-grained learning into a partition-realizable object. The resulting model combines filtered feature reconstruction, high-order structural alignment, and explicit cluster-size control in one discrete objective. The objective has an exact balanced ratio-association form on a learned affinity, and a row-wise accelerated coordinate-descent algorithm solves it with exact objective gains.
+
+The experimental framework evaluates the model along five axes: clustering agreement, cluster balance, component contribution, convergence and sensitivity, and computational cost. The results identify the operating regions in which the data-driven affinity and the balance term contribute most. Extensions to learnable cluster affinity, soft membership, multi-view fusion, and anchor-based approximation retain the same projection principle and broaden the applicability of the model.
+
+\backmatter
+
+\bmhead{Supplementary information}
+
+Supplementary material contains complete proofs, additional parameter grids, dataset preprocessing details, and reproducibility scripts.
+
+\bmhead{Acknowledgements}
+
+\emph{[Add funding and acknowledgement information.]}
+
+\section*{Declarations}
+
+\begin{itemize}
+\item Funding: \emph{[Add funding information.]}
+\item Conflict of interest/Competing interests: The authors declare no competing interests.
+\item Ethics approval and consent to participate: Not applicable.
+\item Consent for publication: Not applicable.
+\item Data availability: Public benchmark datasets are used. \emph{[Add access details.]}
+\item Materials availability: Not applicable.
+\item Code availability: \emph{[Add repository URL after release.]}
+\item Author contribution: \emph{[Add CRediT statement.]}
+\end{itemize}
+
+\begin{appendices}
+
+\renewcommand{\theHequation}{app.\Alph{section}.\arabic{equation}}
+\renewcommand{\theHtable}{app.\Alph{section}.\arabic{table}}
+\renewcommand{\theHfigure}{app.\Alph{section}.\arabic{figure}}
+
+\section{Proofs}\label{app:proofs}
+
+\subsection{Proof of Theorem~\ref{thm:projection}}
+
+Since $F^\top F=\diag(n_1,\ldots,n_c)$ and all $n_j>0$, the inverse exists. The matrix $\PF$ is symmetric because $(F(F^\top F)^{-1}F^\top)^\top=F(F^\top F)^{-1}F^\top$. It is idempotent because
+\begin{equation}
+\PF^2=F(F^\top F)^{-1}(F^\top F)(F^\top F)^{-1}F^\top=\PF.
+\end{equation}
+Its trace is
+\begin{equation}
+\tr(\PF)=\tr((F^\top F)^{-1}F^\top F)=\tr(I_c)=c.
+\end{equation}
+The rank equals $c$ because $\PF$ is the orthogonal projector onto the $c$-dimensional column space of $F$. For nodes $i,j$, the $(i,j)$ entry is the inner product of the corresponding rows of $F(F^\top F)^{-1/2}$. Rows in the same cluster share the same row of $F$, and the squared norm of that row is $1/n_{c(i)}$. Rows in different clusters are orthogonal. This gives \eqref{eq:pf-entry}. The block pattern recovers the partition up to cluster-label permutation.
+
+\subsection{Proof of Theorem~\ref{thm:reduction}}
+
+Using $\PF^2=\PF$,
+\begin{equation}
+\|\Xbar^\top-\Xbar^\top\PF\|_F^2
+=\tr(\Xbar\Xbar^\top)-2\tr(\PF\Xbar\Xbar^\top)+\tr(\PF^2\Xbar\Xbar^\top)
+=\|\Xbar\|_F^2-\tr(\PF\Xbar\Xbar^\top).
+\end{equation}
+Using $\tr(\PF)=c$,
+\begin{equation}
+\|\PF-\fA\|_F^2
+=\tr(\PF)-2\tr(\PF\fA)+\|\fA\|_F^2
+=c-2\tr(\PF\fA)+\|\fA\|_F^2.
+\end{equation}
+Adding the two expansions and the balance term gives
+\begin{equation}
+\mathcal{J}(F)=\|\Xbar\|_F^2+\alpha c+\alpha\|\fA\|_F^2
+-\tr(\PF(\Xbar\Xbar^\top+2\alpha\fA))
++\lambda\sum_{j=1}^{c}n_j^2.
+\end{equation}
+The first three terms form $C_0$, and the remaining terms define \eqref{eq:max-objective}. Minimizing $\mathcal{J}$ is therefore equivalent to maximizing $\mathcal{A}$.
+
+\subsection{Proof of Proposition~\ref{prop:row-update}}
+
+Let node $i$ move from cluster $p$ to cluster $k\neq p$. The indicator columns change as $s_p'=s_p-e_i$ and $s_k'=s_k+e_i$. Their sizes become $n_p'=n_p-1$ and $n_k'=n_k+1$. The association statistics become
+\begin{align}
+(s_p')^\top Ws_p'&=A_p-2b_{ip}+w_{ii},\\
+(s_k')^\top Ws_k'&=A_k+2b_{ik}+w_{ii}.
+\end{align}
+All other clusters are unchanged. Substituting these expressions into the ratio-association term and the balance term gives $\Delta_{p\to k}(i)$ in \eqref{eq:delta}. Maximizing this expression over $k$ returns the best assignment of row $i$ with all other rows fixed.
+
+\subsection{Proof of Proposition~\ref{prop:convergence}}
+
+Each accepted row update increases $\mathcal{A}$ by a positive amount by Proposition~\ref{prop:row-update}. The ratio-association term is bounded above by
+\begin{equation}
+\tr(\PF W)\leq\|\PF\|_F\|W\|_F=\sqrt{c}\|W\|_F,
+\end{equation}
+and the balance term is nonnegative. Hence $\mathcal{A}$ has a finite upper bound. The feasible set $\Ind$ is finite, and each strict improvement moves to a different partition. The sequence cannot contain infinitely many strict improvements, so it reaches a stable partition after finitely many accepted moves.
+
+\section{Optimization Details}\label{app:optimization}
+
+This appendix records the caching and update procedure used in Algorithm~\ref{alg:bfgci}. For each cluster $j$, the algorithm stores $n_j$, $A_j$, and $Ws_j$. The quantity $b_{ij}=s_j^\top We_i$ is read from the $i$-th entry of $Ws_j$. A move from $p$ to $k$ updates $Ws_p\leftarrow Ws_p-w_i$ and $Ws_k\leftarrow Ws_k+w_i$ in addition to \eqref{eq:update-p} and \eqref{eq:update-k}. The scan order is refreshed after each sweep so that rows with large realized gains are visited earlier.
+
+\section{Additional Experiments}\label{app:extra-experiments}
+
+\subsection{Complete Parameter Grids}
+
+This subsection contains the full $\alpha$, $\lambda$, $k$, and $P$ grids. Each table reports ACC, NMI, ARI, F1, and NE with mean and standard deviation over ten runs.
+
+\subsection{Initialization and Restart Analysis}
+
+This subsection compares spectral initialization on $\fA$, $k$-means initialization on $\Xbar$, and leading-eigenvector initialization on $W$. It reports the final objective, the metric means, and the number of sweeps for each protocol.
+
+\subsection{Anchor-Based Scale Study}
+
+This subsection reports the low-rank anchor approximation on large graphs. It compares the full affinity model and the anchor model for runtime, peak memory, and clustering agreement.
+
+\end{appendices}
+
+\bibliography{BFGC-I}
+
+\end{document}
