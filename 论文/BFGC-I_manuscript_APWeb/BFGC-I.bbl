@@ -1,0 +1,65 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{chen2020labin}
+Chen, X., Chen, R., Wu, Q., Fang, Y., Nie, F., Huang, J.Z.: {LABIN}: Balanced
+  min cut for large-scale data. IEEE Transactions on Neural Networks and
+  Learning Systems  \textbf{31}(3),  725--736 (2020)
+
+\bibitem{chen2020ebmc}
+Chen, X., Hong, W., Nie, F., Huang, J.Z., Shen, L.: Enhanced balanced min cut.
+  International Journal of Computer Vision  \textbf{128}(7),  1982--1995 (2020)
+
+\bibitem{chen2017sbmc}
+Chen, X., Huang, J.Z., Nie, F., Chen, R., Wu, Q.: A self-balanced min-cut
+  algorithm for image clustering. In: Proceedings of the IEEE International
+  Conference on Computer Vision (ICCV). pp. 2080--2088 (2017)
+
+\bibitem{fred2005evidence}
+Fred, A.L.N., Jain, A.K.: Combining multiple clusterings using evidence
+  accumulation. IEEE Transactions on Pattern Analysis and Machine Intelligence
+  \textbf{27}(6),  835--850 (2005)
+
+\bibitem{kang2022fgc}
+Kang, Z., Liu, Z., Pan, S., Tian, L.: Fine-grained attributed graph clustering.
+  In: Proceedings of the 2022 SIAM International Conference on Data Mining
+  (SDM). pp. 370--378 (2022)
+
+\bibitem{vonluxburg2007tutorial}
+von Luxburg, U.: A tutorial on spectral clustering. Statistics and Computing
+  \textbf{17}(4),  395--416 (2007). \doi{10.1007/s11222-007-9033-z}
+
+\bibitem{ng2002spectral}
+Ng, A.Y., Jordan, M.I., Weiss, Y.: On spectral clustering: Analysis and an
+  algorithm. In: Advances in Neural Information Processing Systems. vol.~14,
+  pp. 849--856 (2002)
+
+\bibitem{strehl2002cluster}
+Strehl, A., Ghosh, J.: Cluster ensembles---a knowledge reuse framework for
+  combining multiple partitions. Journal of Machine Learning Research
+  \textbf{3},  583--617 (2002)
+
+\bibitem{wang2019daegc}
+Wang, C., Pan, S., Hu, R., Long, G., Jiang, J., Zhang, C.: Attributed graph
+  clustering: A deep attentional embedding approach. In: Proceedings of the
+  28th International Joint Conference on Artificial Intelligence (IJCAI). pp.
+  3670--3676 (2019)
+
+\bibitem{wang2017mgae}
+Wang, C., Pan, S., Long, G., Zhu, X., Jiang, J.: {MGAE}: Marginalized graph
+  autoencoder for graph clustering. In: Proceedings of the 2017 ACM Conference
+  on Information and Knowledge Management (CIKM). pp. 889--898 (2017)
+
+\bibitem{zhang2025tbawec}
+Zhang, R., Wu, X., Chen, H., He, G., Wang, Z., Wang, R., Nie, F.: Toward
+  balance adaptive weighted ensemble clustering. IEEE Transactions on Circuits
+  and Systems for Video Technology  \textbf{35}(6),  5279--5292 (2025)
+
+\bibitem{zhang2019agc}
+Zhang, X., Liu, H., Li, Q., Wu, X.M.: Attributed graph clustering via adaptive
+  graph convolution. In: Proceedings of the 28th International Joint Conference
+  on Artificial Intelligence (IJCAI). pp. 4327--4333 (2019)
+
+\end{thebibliography}

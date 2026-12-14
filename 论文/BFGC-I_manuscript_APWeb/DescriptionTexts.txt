@@ -1,0 +1,4 @@
+1 (Fig. 2) - A two-panel conceptual diagram. The left panel links a learned affinity to a hard partition and its co-association matrix. The right panel shows the BFGC-I pipeline from graph and attributes to the discrete partition.
+2 (Fig. 3) - Three panels. The left and middle panels show accuracy and size dispersion against normalized entropy as the balance coefficient changes. The right panel shows cluster-size histograms at three coefficient values.
+3 (Fig. 4) - A line chart of objective values over sweeps, with a secondary panel showing the number of accepted moves in each sweep.
+4 (Fig. 5) - Four panels. Two scatter plots compare filtered features and the partition centroid representation. Two histograms compare cluster sizes before and after balance regularization.
