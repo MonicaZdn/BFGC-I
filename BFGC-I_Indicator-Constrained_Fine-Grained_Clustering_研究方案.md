@@ -57,7 +57,11 @@ $$\underbrace{\text{惩罚式约束}}_{S\text{ 自由，用 }\beta\|S-P_F\|^2\te
 
 $$\boxed{\ \min_{F\in Ind}\ \underbrace{\|\bar{X}^\top - \bar{X}^\top P_F\|_F^2}_{\text{① 自重构（指标结构化）}} \;+\; \alpha\underbrace{\|P_F - f(A)\|_F^2}_{\text{② 结构正则（指标结构化）}} \;+\; \lambda\underbrace{\mathrm{Tr}(F^\top\mathbf{1}\mathbf{1}^\top F)}_{\text{③ 平衡项}}\ }$$
 
-- 记号：$P_F=F(F^\top F)^{-1}F^\top$；$\bar{X}=X$（最终实现不做低通滤波，见下方框注）；$f(A)=\sum_{p=1}^P A^p$；$F\in\{0,1\}^{n\times c}$，$F\mathbf{1}_c=\mathbf{1}_n$（指标矩阵，每行一个 1）。
+- 记号：$P_F=F(F^\top F)^{-1}F^\top$；$\bar{X}=X$（最终实现不做低通滤波，见下方框注）；$T=D^{-1}A$（零度节点行置零），结构先验取
+  \[
+  f(A)=\tfrac12\bigl[(T+T^2)+(T+T^2)^\top\bigr]
+  \]
+  即 2 阶随机游走的对称化扩散矩阵；$F\in\{0,1\}^{n\times c}$，$F\mathbf{1}_c=\mathbf{1}_n$（指标矩阵，每行一个 1）。
 - **仅有一个离散变量 $F$**：$S$ 被 $P_F$ 完全替代，$\beta$ 消失。
 
 > **【原低通滤波部分：保留作对照，已不采用】**
@@ -96,13 +100,13 @@ $$\mathrm{Tr}(P_F\bar{X}\bar{X}^\top) = \sum_{j=1}^c \frac{1}{n_j}\Big\|\sum_{i\
 
 **语义**：把相似（滤波后）特征聚到一起，每簇贡献其质心范数的归一化和。这是**特征视角**的聚类目标。
 
-### 3.2 ② 结构正则 = 簇内高阶邻近最大化（结构项）
+### 3.2 ② 结构正则 = 簇内 2 阶随机游走扩散最大化（结构项）
 
 $$\|P_F - f(A)\|_F^2 = c - 2\,\mathrm{Tr}(P_F f(A)) + \|f(A)\|_F^2$$
 
-其中 $\mathrm{Tr}(P_F f(A))=\sum_j \tfrac{1}{n_j}s_j^\top f(A) s_j$ 为**簇内高阶邻近之和**。
+其中 $\mathrm{Tr}(P_F f(A))=\sum_j \tfrac{1}{n_j}s_j^\top f(A) s_j$ 为**簇内 2 阶随机游走扩散强度之和**。
 
-**语义**：让划分把"在图上有高阶邻近关系"的节点聚到一起。这是**结构视角**的聚类目标。
+**语义**：让划分把"在图上有 2 阶随机游走可达关系"的节点聚到一起。这是**结构视角**的聚类目标。
 
 ### 3.3 合并 → 平衡 ratio-association
 
@@ -111,7 +115,7 @@ $$\|P_F - f(A)\|_F^2 = c - 2\,\mathrm{Tr}(P_F f(A)) + \|f(A)\|_F^2$$
 $$\max_{F\in Ind}\ \underbrace{\mathrm{Tr}\big(P_F W\big)}_{\text{ratio association}} \;-\; \underbrace{\lambda\,\mathrm{Tr}(F^\top\mathbf{1}\mathbf{1}^\top F)}_{\text{平衡惩罚}},\qquad \boxed{\,W=\bar{X}\bar{X}^\top + 2\alpha f(A)\,}$$
 
 - $\mathrm{Tr}(P_F W)=\sum_j \tfrac{1}{n_j}s_j^\top W s_j$ 是在**学习到的亲和矩阵 $W$** 上的 **ratio-association**。
-- $W$ 由两个数据驱动分量构成：**自重构 Gram $\bar{X}\bar{X}^\top$（特征）** + **高阶邻近 $2\alpha f(A)$（结构）**，$\alpha$ 为二者折中。
+- $W$ 由两个数据驱动分量构成：**自重构 Gram $\bar{X}\bar{X}^\top$（特征）** + **2 阶随机游走扩散 $2\alpha f(A)$（结构）**，$\alpha$ 为二者折中。
 - 平衡项 $\lambda\sum_j n_j^2$ 均匀化簇大小。
 
 > 系数注记：由平方展开，$f(A)$ 项的显式系数为 $2\alpha$；把 $\alpha$ 重定标即可写作上式，文档/论文中注明即可。
@@ -144,7 +148,7 @@ $$\max_{F\in Ind}\ \underbrace{\mathrm{Tr}\big(P_F W\big)}_{\text{ratio associat
 
 **创新点 3：逐项新解释——双重视角并置**
 - ① 在指标约束下退化为 **k-means 型迹最大化**（特征项，$X^\top P_F = UF^\top$，$U$ 为质心）；
-- ② 退化为 **簇内高阶邻近最大化**（结构项）；
+- ② 退化为 **簇内 2 阶随机游走扩散最大化**（结构项）；
 - 二者合成"学习到的亲和 $W$ 上的平衡 ratio-association"。
 首个把**特征聚类目标（k-means 型）与结构聚类目标（邻近最大化）显式并置**、并统一加平衡约束的方法。
 
@@ -173,33 +177,41 @@ $$\phi(p)=\frac{s_p^\top W s_p}{n_p}-\frac{s_p^\top W s_p-2s_p^\top w_i+w_{ii}}{
 
 预计算 $s_k^\top W s_k$、$n_k=s_k^\top s_k$、$W$ 各列 $w_i$ 后，每轮完整扫描 $O(nc)$。
 
+> **【禁止空簇 / 单节点簇保护（待验证）】**
+>
+> 模型不允许空簇，最终必须保持 $c$ 个非空簇。初始化阶段若出现空簇，先从当前最大簇重播种；坐标下降中若节点 $i$ 所在簇满足 $n_p=1$，则禁止移出最后一个成员：可直接跳过该节点的移动，或令 $\phi(p)=+\infty$。当 $n_p>1$ 时仍按原更新式，此时 $n_p-1>0$，不会出现除法奇异。由于只有 $n_p=1$ 的簇被锁定，其他簇的节点移出后若变为单节点簇，其最后一个成员也不会再被移走，因此空簇不会产生。
+>
+> **待验证：** 单节点簇保护是否会造成节点被“锁死”并增加局部最优风险；该规则与当前 `bfgc_cd.m` 的 `matD(m)==1` 保护逻辑一致，需在实验中比较加/不加该保护的精度、收敛轮数和簇大小分布。
+
 ### 5.2 伪代码
 
 ```
 算法 BFGC-I
-输入: 邻接矩阵 A, 特征矩阵 X, 簇数 c, 邻近阶 P,
+输入: 邻接矩阵 A, 特征矩阵 X, 簇数 c,
       超参 α, λ, 收敛阈值 ε
 1  X̄ = X                                 # 不做低通滤波（原滤波设定见§2框注）
-2  f(A) = Σ_{p=1}^{P} A^p                # 高阶邻近先验
-3  W = X̄X̄ᵀ + 2α f(A)                    # 学习到的亲和矩阵
-4  初始化 F（谱聚类于 f(A)，或 k-means 于 X̄，或 W 前 c 个特征向量）
-5  repeat   # 加速坐标下降（TBAWEC Algorithm 1, H=W, λ_eff=2λ）
-6      for i = 1 to n do
-7          按 φ(k) 公式计算各候选簇得分
-8          f_{ij} = 1 ⟺ j = argmax_k φ(k)      # 逐行贪心
-9          增量更新 s_kᵀWs_k 与 n_k
-10  until 目标变化 < ε
-11 返回 F（簇标签 = 每行 argmax）
+2  T = D^{-1}A                          # 2阶随机游走转移矩阵，零度行置零
+3  f(A) = T + T²
+4  f(A) = (f(A) + f(A)ᵀ)/2              # 对称化，保持 W 对称、坐标更新式不变
+5  W = X̄X̄ᵀ + 2α f(A)                    # 学习到的亲和矩阵
+6  初始化 F（谱聚类于 f(A)，或 k-means 于 X̄，或 W 前 c 个特征向量）
+7  repeat   # 加速坐标下降（TBAWEC Algorithm 1, H=W, λ_eff=2λ）
+8      for i = 1 to n do
+9          按 φ(k) 公式计算各候选簇得分；若 n_p=1，禁止移出该节点
+10         f_{ij} = 1 ⟺ j = argmax_k φ(k)      # 逐行贪心
+11         增量更新 s_kᵀWs_k 与 n_k
+12  until 目标变化 < ε
+13 返回 F（最终保持 c 个非空簇）
 ```
 
 ### 5.3 复杂度
 
 | 阶段 | 复杂度 |
 |---|---|
-| 滤波 + $f(A)$ | $O(Ndk + P\cdot\mathsf{nnz}^2)$（稀疏图） |
+| $f(A)=T+T^2$ | 稀疏矩阵乘；最坏 $O(n^3)$，$T^2$ 可能稠密 |
 | $W=\bar{X}\bar{X}^\top+2\alpha f(A)$ | $O(n^2d)$（+$f(A)$ 项） |
 | 坐标下降每轮 | $O(nc)$；预计算 $O(n^2c)$ |
-| **总计** | $O\big(n^2(d+ct)\big)$，内存 $O(n^2)$ |
+| **总计** | 最坏 $O\big(n^3+n^2(d+ct)\big)$，内存 $O(n^2)$ |
 
 **比原 BFGC 更省**：无外层交替、无 $S$ 步及其 Woodbury 求逆。
 
@@ -224,7 +236,7 @@ $$\phi(p)=\frac{s_p^\top W s_p}{n_p}-\frac{s_p^\top W s_p-2s_p^\top w_i+w_{ii}}{
 |---|---|---|
 | 目标函数项数 | 4 | **3** |
 | 优化变量 | $S$ + $F$（块坐标交替） | 仅 $F$（单次坐标下降） |
-| 超参 | $\alpha,\beta,\lambda,k,P$ | $\alpha,\lambda,k,P$（无 $\beta$） |
+| 超参 | $\alpha,\beta,\lambda,k,P$ | $\alpha,\lambda$（无 $\beta$；随机游走阶数固定为 2） |
 | 是否迭代交替 | 是（外层交替） | 否（单次） |
 | 细粒度图 $S$ | 有（可输出、可重叠展开） | 无（$S$ 固定为块常数 $P_F$） |
 | $S$ 表达力 | 可非块常数（更细） | 限于块常数（更省、更硬） |
@@ -273,6 +285,7 @@ $$\min_{F,\omega}\ \sum_{v=1}^{V}\Big[W \text{ 的各视图版本}\Big]+\lambda\
 - **属性图**：Cora、Citeseer、Pubmed、Wiki、Large Cora。
 - **平衡/不平衡展示**：ORL32/64、Yale32/64、PIX、COIL20（平衡）+ MSRA25、SPF（不平衡）。
 - **重叠**：Facebook ego-networks（软变体）。
+- **构图协议**：属性图使用数据集原始邻接矩阵；图像数据先做 PCA 降维，再固定 $k=10$ 构造对称二值 kNN 图（$A\leftarrow\max(A,A^\top)$）。不把 $k$ 作为主调参变量，附录报告 $k=5/10/15$ 的灵敏度。
 - **指标**：ACC、NMI、F1、ARI + NE（归一化熵，平衡度）。
 - **基线**：(a) 图聚类 FGC、AGC、GMM-VGAE、DAEGC、MGAE、Spectral；(b) 平衡聚类 SBMC、EBMC、FCBC、FCBE；(c) 集成 TBAWEC、LWEA；(d) 重叠 BigCLAM、vGraph。
 
@@ -283,7 +296,7 @@ $$\min_{F,\omega}\ \sum_{v=1}^{V}\Big[W \text{ 的各视图版本}\Big]+\lambda\
 | $\lambda=0$ | 平衡项 ③ | 无平衡 ratio-association | 平衡项价值（对照 NE/精度） |
 | $\alpha=0$（或 $f(A)=0$） | 结构先验 ②内 | 纯特征（k-means 型） | 结构项价值 |
 | 加入低通滤波（代 $X$） | 原始特征 | 滤波特征 | 验证滤波是否增益（当前实验：不滤波更优） |
-| 变 $P$ | 邻近阶数 | 一/二/三阶邻近 | 高阶结构作用（FGC Table 4 同款） |
+| 一阶 vs 二阶随机游走 | 结构先验阶数 | $T$ vs $T+T^2$ | 验证 2 阶扩散是否增益（待验证） |
 
 ### 8.3 关键对比实验
 
