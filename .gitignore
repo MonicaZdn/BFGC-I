@@ -1,0 +1,19 @@
+# ---- 忽略目录 ----
+.workbuddy/
+.pi-web/
+FGC-main/
+tmp/
+result/
+Towards-Balance-Adaptive-Weighted-Ensemble-Clustering-main/
+BFGC-I_研究复核/
+论文绘图/
+论文/LaTeX2e+Proceedings+Template+ZIP/
+论文/sn-article-template/
+
+# ---- 忽略指定前缀的文件 ----
+BFGC-BI*
+BFGC-E*
+MABGC*
+SABGC*
+CLAUDE*
+src*
